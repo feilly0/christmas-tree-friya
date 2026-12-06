@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>Merry Christmas — Friya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#020204; }
+    body { font-family:'Cormorant Garamond', Georgia, serif; }
+    #scene { position:fixed; inset:0; z-index:0; }
+    #scene canvas { display:block; width:100%; height:100%; }
+    .overlay { position:fixed; inset:0; z-index:2; pointer-events:none; }
+    .title { position:absolute; top:5.2vh; left:0; width:100%; text-align:center; color:#e8d7a5;
+      font-weight:300; font-size:clamp(32px,5.1vw,66px); letter-spacing:.13em; line-height:1;
+      text-shadow:0 0 22px #e9d7a533; }
+    .signature { position:absolute; right:5.2vw; bottom:5.2vh; color:#d9dce3; font-size:clamp(19px,2vw,27px);
+      letter-spacing:.1em; font-weight:300; }
+    .hint { position:absolute; bottom:3.1vh; left:0; width:100%; text-align:center; color:#d9dce388;
+      font:300 10px 'Cormorant Garamond',Georgia,serif; letter-spacing:.42em; }
+    @media (max-height:550px) { .title{top:3vh;font-size:34px}.signature{bottom:4vh}.hint{bottom:1.5vh} }
+  </style>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <div class="overlay">
+    <div class="title">Merry Christmas</div>
+    <div class="signature">--Friya</div>
+    <div class="hint">MOVE TO ROTATE</div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    const host = document.querySelector('#scene');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020204);
+    const camera = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, .1, 100);
+    camera.position.set(0, 0, 18.5);
+    const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false, powerPreference:'high-performance'});
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    host.appendChild(renderer.domElement);
+    const tree = new THREE.Group(); tree.position.y=-.4; scene.add(tree);
+    const treeHeight = 8.4, baseY = -4.35, treeBaseY = baseY+.3;
+    const pink = new THREE.Color(0xf39ab9), gold = new THREE.Color(0xe9d39a), blush = new THREE.Color(0xffd7e3);
+    const sphereGeo = new THREE.SphereGeometry(1, 8, 7);
+    const particleMat = new THREE.MeshBasicMaterial({color:0xffffff});
+    const count = 5200;
+    const instanced = new THREE.InstancedMesh(sphereGeo, particleMat, count);
+    instanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage); tree.add(instanced);
+    const seeds = [], dummy = new THREE.Object3D(), color = new THREE.Color();
+    for (let i=0;i<count;i++) {
+      const u = Math.pow(Math.random(),1.22), y = treeBaseY + u*treeHeight;
+      const radius = (1-u)*2.45, angle = Math.random()*Math.PI*2;
+      const radial = radius * (.78 + Math.random()*.28);
+      const target = new THREE.Vector3(Math.cos(angle)*radial, y, Math.sin(angle)*radial);
+      const start = new THREE.Vector3((Math.random()-.5)*23, (Math.random()-.5)*16, (Math.random()-.5)*13);
+      const tipScale = u>.68 ? 1-.58*((u-.68)/.32) : 1;
+      const size = (.018 + Math.pow(Math.random(),2)*.062) * tipScale;
+      const isGold = Math.random() < .105;
+      const tint = isGold ? gold : (Math.random()<.27 ? blush : pink);
+      color.copy(tint).multiplyScalar(.78 + Math.random()*.48); instanced.setColorAt(i,color);
+      seeds.push({target,start,size,cr:color.r,cg:color.g,cb:color.b,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*1.4,drift:.025+Math.random()*.065});
+    }
+    instanced.instanceColor.needsUpdate = true;
+    const starShape = new THREE.Shape(), starCorners=[];
+    for (let i=0;i<10;i++) { const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.46:.205; starCorners.push(new THREE.Vector2(Math.cos(a)*r,Math.sin(a)*r)); }
+    const round=.19,before=starCorners[0].clone().lerp(starCorners[9],round); starShape.moveTo(before.x,before.y);
+    for(let i=0;i<10;i++){const p=starCorners[i],next=starCorners[(i+1)%10],out=p.clone().lerp(next,round);starShape.quadraticCurveTo(p.x,p.y,out.x,out.y);} starShape.closePath();
+    const star=new THREE.Mesh(new THREE.ShapeGeometry(starShape),new THREE.MeshBasicMaterial({color:0xffd15d,side:THREE.DoubleSide,transparent:true,depthTest:false}));
+    star.position.set(0,treeBaseY+treeHeight+.12-.4,0);star.renderOrder=10;scene.add(star);
+    const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=128;
+    const glowCtx=glowCanvas.getContext('2d'),glowGrad=glowCtx.createRadialGradient(64,64,2,64,64,62);
+    glowGrad.addColorStop(0,'rgba(255,238,180,0.9)');glowGrad.addColorStop(.18,'rgba(255,218,120,0.48)');glowGrad.addColorStop(1,'rgba(255,198,90,0)');glowCtx.fillStyle=glowGrad;glowCtx.fillRect(0,0,128,128);
+    const glowTex=new THREE.CanvasTexture(glowCanvas),starGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffd15d,transparent:true,opacity:.68,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));
+    starGlow.position.copy(star.position);starGlow.scale.set(1.2,1.2,1);starGlow.renderOrder=9;scene.add(starGlow);
+    const ringN=4200,ringPos=new Float32Array(ringN*3),ringCol=new Float32Array(ringN*3),ringSizes=new Float32Array(ringN);
+    for(let i=0;i<ringN;i++){const a=Math.random()*Math.PI*2,r=2.3+Math.random()*.48,y=baseY-.16+(Math.random()-.5)*.30;ringPos[i*3]=Math.cos(a)*r;ringPos[i*3+1]=y;ringPos[i*3+2]=Math.sin(a)*r;const c=new THREE.Color(Math.random()<.22?0xffefc6:0xff9fc7);ringCol[i*3]=c.r;ringCol[i*3+1]=c.g;ringCol[i*3+2]=c.b;ringSizes[i]=.5+Math.random()*2.3;}
+    const ringGeo=new THREE.BufferGeometry();ringGeo.setAttribute('position',new THREE.BufferAttribute(ringPos,3));ringGeo.setAttribute('color',new THREE.BufferAttribute(ringCol,3));ringGeo.setAttribute('aSize',new THREE.BufferAttribute(ringSizes,1));
+    const ringMat=new THREE.PointsMaterial({size:.046,vertexColors:true,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true}),ring=new THREE.Points(ringGeo,ringMat);tree.add(ring);
+    const snowN=720,snowP=new Float32Array(snowN*3),snowC=new Float32Array(snowN*3),snowData=[];
+    for(let i=0;i<snowN;i++){snowP[i*3]=(Math.random()-.5)*22;snowP[i*3+1]=(Math.random()-.5)*14;snowP[i*3+2]=-3-Math.random()*12;const c=new THREE.Color([0xdde7f0,0xf2deb0,0xf3b9cc][Math.floor(Math.random()*3)]);snowC[i*3]=c.r;snowC[i*3+1]=c.g;snowC[i*3+2]=c.b;snowData.push({fall:.25+Math.random()*.65,wave:Math.random()*6.28});}
+    const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(snowP,3));snowGeo.setAttribute('color',new THREE.BufferAttribute(snowC,3));
+    const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({size:.085,vertexColors:true,transparent:true,opacity:.86,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(snow);
+    const helixPoints=[];for(let i=0;i<=900;i++){const u=i/900,a=u*Math.PI*2*5.15,r=.16+(1-u)*2.42;helixPoints.push(new THREE.Vector3(Math.cos(a)*r,treeBaseY+u*treeHeight,Math.sin(a)*r));}
+    const helixCurve=new THREE.CatmullRomCurve3(helixPoints),helixGlowGeo=new THREE.TubeGeometry(helixCurve,3600,.075,8,false),helixCoreGeo=new THREE.TubeGeometry(helixCurve,3600,.022,6,false);
+    const helixGlow=new THREE.Mesh(helixGlowGeo,new THREE.MeshBasicMaterial({color:0xe6bd70,transparent:true,opacity:.36,blending:THREE.AdditiveBlending,depthWrite:false})),helixCore=new THREE.Mesh(helixCoreGeo,new THREE.MeshBasicMaterial({color:0xfff3d2,transparent:true,opacity:.96,depthWrite:false}));
+    helixGlow.geometry.setDrawRange(0,0);helixCore.geometry.setDrawRange(0,0);tree.add(helixGlow,helixCore);
+    const bursts=[];
+    function firework(){const n=320,p=new Float32Array(n*3),c=new Float32Array(n*3),v=[],origin=new THREE.Vector3((Math.random()-.5)*13,(Math.random()-.15)*8,-1+Math.random()*-3),palette=[0xf6a5c4,0xffe6b0,0xdbe9f4,0xf6d98e],base=new THREE.Color(palette[Math.floor(Math.random()*palette.length)]);for(let i=0;i<n;i++){const z=Math.random()*2-1,a=Math.random()*Math.PI*2,q=Math.sqrt(1-z*z),speed=.7+Math.random()*2.7;p[i*3]=origin.x;p[i*3+1]=origin.y;p[i*3+2]=origin.z;c[i*3]=base.r*(.72+Math.random()*.4);c[i*3+1]=base.g*(.72+Math.random()*.4);c[i*3+2]=base.b*(.72+Math.random()*.4);v.push([Math.cos(a)*q*speed,z*speed,Math.sin(a)*q*speed]);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({size:.065,vertexColors:true,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(pts);bursts.push({pts,v,age:0,life:2.1+Math.random()*1.2});}
+    let mouseX=0,targetRot=0;addEventListener('pointermove',e=>{mouseX=(e.clientX/innerWidth-.5)*2;targetRot=mouseX*.8;},{passive:true});
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));});
+    const clock=new THREE.Clock();let elapsed=0,nextBurst=1.3+Math.random()*1.4;
+    function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const intro=Math.min(1,elapsed/7),gather=1-Math.pow(1-intro,2.1),introTurn=(1-intro)*Math.PI*2;
+      for(let i=0;i<count;i++){const s=seeds[i];dummy.position.copy(s.start).lerp(s.target,gather);const sway=elapsed*s.speed+s.phase;dummy.position.x+=Math.sin(sway)*s.drift;dummy.position.y+=Math.cos(sway*.73)*s.drift*.62;dummy.position.z+=Math.sin(sway*.87+1.4)*s.drift;dummy.position.applyAxisAngle(new THREE.Vector3(0,1,0),introTurn);const sparkle=.7+.38*(.5+.5*Math.sin(elapsed*(2.5+s.speed)+s.phase));dummy.rotation.set(Math.sin(sway)*.8,Math.cos(sway*.63)*.8,Math.sin(sway*.91)*.8);dummy.scale.setScalar(s.size*sparkle*Math.max(.001,gather));dummy.updateMatrix();instanced.setMatrixAt(i,dummy.matrix);const shimmer=.76+.3*(.5+.5*Math.sin(elapsed*3.1+s.phase));instanced.instanceColor.array[i*3]=s.cr*shimmer;instanced.instanceColor.array[i*3+1]=s.cg*shimmer;instanced.instanceColor.array[i*3+2]=s.cb*shimmer;}
+      instanced.instanceMatrix.needsUpdate=true;instanced.instanceColor.needsUpdate=true;tree.rotation.y+=(targetRot-tree.rotation.y)*Math.min(1,dt*2.8);tree.rotation.y+=dt*.065;
+      const helixReveal=Math.min(1,Math.max(0,(elapsed-7)/2.5));helixGlow.geometry.setDrawRange(0,Math.floor(helixGlow.geometry.index.count*helixReveal));helixCore.geometry.setDrawRange(0,Math.floor(helixCore.geometry.index.count*helixReveal));helixGlow.rotation.y=elapsed*.46;helixCore.rotation.y=elapsed*.46;
+      ring.rotation.y=elapsed*.34;ring.scale.setScalar(1+.035*Math.sin(elapsed*1.5));star.material.opacity=.82+.18*Math.sin(elapsed*3.3);starGlow.material.opacity=.48+.32*(.5+.5*Math.sin(elapsed*2.8));star.rotation.z=.10*Math.sin(elapsed*.75);star.scale.setScalar(1+.10*Math.sin(elapsed*3.3));
+      const sp=snow.geometry.attributes.position.array;for(let i=0;i<snowN;i++){sp[i*3+1]-=snowData[i].fall*dt;if(sp[i*3+1]<-7.5){sp[i*3+1]=7.5;sp[i*3]=(Math.random()-.5)*22;}sp[i*3]+=Math.sin(elapsed+snowData[i].wave)*dt*.12;}snow.geometry.attributes.position.needsUpdate=true;
+      if(elapsed>nextBurst){firework();if(Math.random()<.68)firework();nextBurst=elapsed+.45+Math.random()*.85;}
+      for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.age+=dt;const arr=b.pts.geometry.attributes.position.array;for(let j=0;j<b.v.length;j++){arr[j*3]+=b.v[j][0]*dt;arr[j*3+1]+=b.v[j][1]*dt-.24*dt*b.age;arr[j*3+2]+=b.v[j][2]*dt;}b.pts.geometry.attributes.position.needsUpdate=true;b.pts.material.opacity=Math.max(0,1-b.age/b.life);if(b.age>b.life){scene.remove(b.pts);b.pts.geometry.dispose();b.pts.material.dispose();bursts.splice(i,1);}}
+      renderer.render(scene,camera);}
+    animate();
+  })();
+  </script>
+</body>
+</html>
